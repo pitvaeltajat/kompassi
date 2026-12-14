@@ -68,8 +68,8 @@ export function KululaskutPreview() {
   return <Shot src="/previews/kululaskut.jpg" height={360} />;
 }
 /**
- * The storefront homepage — public, no personal data on it — so no blur, like
- * Kolo. The WIP badge (services.json) rides until the shop opens to the troop.
+ * The storefront homepage, captured signed out — public, no personal data on
+ * it — so no blur, like Kolo.
  */
 export function KonttiPreview() {
   return <Shot src="/previews/kontti.jpg" height={360} />;
