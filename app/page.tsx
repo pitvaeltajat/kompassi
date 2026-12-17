@@ -1,4 +1,4 @@
-import { auth, signIn, signOut } from '@/lib/auth';
+import { auth, devLoginEnabled, signIn, signOut } from '@/lib/auth';
 import { PitvaMark } from './pitva-mark';
 import {
   TukkiPreview,
@@ -227,6 +227,27 @@ export default async function Home() {
                   Kirjaudu sisään
                 </button>
               </form>
+              {/* Local only; see devLoginEnabled in lib/auth.ts for the two gates. */}
+              {devLoginEnabled && (
+                <form
+                  className="actions"
+                  action={async (data: FormData) => {
+                    'use server';
+                    await signIn('dev-login', { email: data.get('email'), redirectTo: '/' });
+                  }}
+                >
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    defaultValue="admin@example.com"
+                    aria-label="Sähköposti"
+                  />
+                  <button className="button" type="submit">
+                    Kehityskirjautuminen
+                  </button>
+                </form>
+              )}
             </>
           )}
         </div>

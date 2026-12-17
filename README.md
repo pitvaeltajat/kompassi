@@ -217,9 +217,17 @@ commented-out filter at the foot of the file if you want to make it.
 
 ## Local preview
 
-    npm install && npm run dev
+Needs Node.js 26 and pnpm (`npm install -g pnpm`; it switches to the version
+pinned in `package.json` by itself).
 
-then open http://localhost:3000. Leave `AUTH_COOKIE_DOMAIN` unset locally.
+    pnpm install
+    cp .env.example .env
+    pnpm dev
+
+then open http://localhost:3000. The example settings work as they are:
+`ENABLE_DEV_LOGIN` adds a sign-in that takes any email address, so the unlocked
+tiles can be seen without a Google OAuth client. It is ignored in production
+builds. Leave `AUTH_COOKIE_DOMAIN` unset locally.
 
 ## Deploying
 

@@ -1,4 +1,5 @@
 import NextAuth from 'next-auth';
+import Credentials from 'next-auth/providers/credentials';
 import Google from 'next-auth/providers/google';
 
 // Augmented on `@auth/core/jwt`, not `next-auth/jwt`: the latter is a bare
@@ -65,6 +66,16 @@ const allowedDomains = (process.env.GOOGLE_WORKSPACE_DOMAIN ?? '')
 
 /** The `hd` request param only narrows Google's account chooser; it is a hint, not a control. */
 const hdHint = allowedDomains.length === 1 ? allowedDomains[0] : allowedDomains.length > 1 ? '*' : undefined;
+
+/**
+ * Password-free sign-in for local work, where there is no Google OAuth client.
+ *
+ * Both gates must hold. `next build` and every Vercel deployment fix NODE_ENV
+ * to `production`, so a deploy never registers the provider whatever its
+ * environment says. That matters more here than elsewhere: this app issues the
+ * session the other services accept.
+ */
+export const devLoginEnabled = process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEV_LOGIN === 'true';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Must equal Klapi's NEXTAUTH_SECRET and Budu's AUTH_SECRET. If these drift
@@ -141,9 +152,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? process.env.AUTH_GOOGLE_SECRET ?? '',
       authorization: hdHint ? { params: { hd: hdHint } } : undefined,
     }),
+    ...(devLoginEnabled
+      ? [
+          Credentials({
+            id: 'dev-login',
+            credentials: { email: { type: 'email' } },
+            authorize: ({ email }) => (typeof email === 'string' && email.includes('@') ? { email } : null),
+          }),
+        ]
+      : []),
   ],
   callbacks: {
     async signIn({ account, profile }) {
+      if (account?.provider === 'dev-login') return devLoginEnabled;
       if (account?.provider !== 'google') return false;
       if (profile?.email_verified === false) return false;
       if (!allowedDomains.length) return true;
@@ -156,6 +177,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account?.provider === 'google') {
         token.hd = typeof profile?.hd === 'string' ? profile.hd.trim().toLowerCase() : null;
       }
+      // Stands in for the claim Google would assert, so the Workspace-only tile shows.
+      if (account?.provider === 'dev-login') token.hd = token.email?.split('@')[1] ?? null;
       return token;
     },
     async session({ session, token }) {
